@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import type { Stage } from "@/lib/stages";
@@ -90,6 +91,13 @@ export default function TeacherHome(data: TeacherData) {
           🏫 {data.classes.find((c) => c.id === data.activeClass)?.name ?? "—"}
         </span>
         <span className="text-sm text-slate-500">{data.teacherName}</span>
+        <Link
+          href="/teacher/guide"
+          target="_blank"
+          className="ml-auto rounded-xl bg-white px-3 py-2 text-sm font-semibold text-violet-700 shadow-sm ring-1 ring-violet-200 hover:bg-violet-50"
+        >
+          ❓ Заавар
+        </Link>
         {data.isAdmin && data.classes.length > 1 && (
           <select
             value={data.activeClass}

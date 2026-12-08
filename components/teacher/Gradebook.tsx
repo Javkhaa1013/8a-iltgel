@@ -42,7 +42,7 @@ export default function Gradebook({ now, stages, students, submissions, extensio
     <div>
       <div className="mb-3 flex flex-wrap items-center gap-3 text-sm text-slate-500">
         <span>
-          ✅ илгээсэн · ⏰ хоцорч нөхсөн · ⏳ нээлттэй, илгээгээгүй · ❌ хугацаа дууссан, илгээгээгүй · 📝 илгээгээгүй ноорог байна · ⌛ сунгалттай ·
+          ✅ илгээсэн · ⏰ хоцорч нөхсөн · ⏳ нээлттэй, илгээгээгүй · ❌ хугацаа дууссан, илгээгээгүй · 📝 илгээгээгүй ноорог байна · ➕ сунгалттай ·
           🔓 нөхөлт нээлттэй · нүдэн дээр дарж үнэлнэ
         </span>
         <button onClick={exportCsv} className="ml-auto rounded-xl bg-white px-3 py-2 font-semibold text-slate-700 shadow-sm hover:bg-slate-50">
@@ -101,7 +101,7 @@ export default function Gradebook({ now, stages, students, submissions, extensio
                   const cell = (
                     <span className="inline-flex items-center gap-1">
                       <span title={sub?.late ? "Хугацаа дууссаны дараа нөхөж илгээсэн" : undefined}>{icon}</span>
-                      {ext && <span title="Сунгалттай">⌛</span>}
+                      {ext && <span title="Сунгалттай">➕</span>}
                       {!sub && st.catchup && state === "closed" && <span title="Нөхөлт нээлттэй — сурагч нөхөж оруулж болно">🔓</span>}
                       {sub && <b className={sub.teacher_score === null ? "text-slate-300" : ""}>{sub.teacher_score ?? "—"}</b>}
                     </span>
