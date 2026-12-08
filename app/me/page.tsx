@@ -1,9 +1,11 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import Nav from "@/components/Nav";
+import ParentNotes from "@/components/ParentNotes";
 import StudentGuide from "@/components/StudentGuide";
 import { currentStudent } from "@/lib/auth";
 import { getStages, listComments, listExtensions, listReviews, listStudents, listSubmissions, peerReviewOpen, peerTargets } from "@/lib/data";
+import { listParentNotes } from "@/lib/parent";
 import { ASSIGNMENTS, assignmentMax, catchupOpen, countsLate, formatUB, isLate, now, peerReviewEnd, rangeLabel, stageEnd, stageStart, timeLeft, windowState } from "@/lib/stages";
 
 export const dynamic = "force-dynamic";
@@ -13,12 +15,13 @@ export default async function MePage() {
   const me = await currentStudent();
   if (!me) redirect("/login");
 
-  const [stages, mySubs, exts, students, allSubs] = await Promise.all([
+  const [stages, mySubs, exts, students, allSubs, parentNotes] = await Promise.all([
     getStages(me.class_id),
     listSubmissions({ student_id: me.id }),
     listExtensions({ student_id: me.id }),
     listStudents(),
     listSubmissions(),
+    listParentNotes(me.id),
   ]);
   const at = now();
 
@@ -53,6 +56,17 @@ export default async function MePage() {
           Хугацааг анхаараарай: хугацаа дууссаны дараа <b>оруулах боломжгүй</b>. Хугацааны өмнө хэдэн ч удаа засаж болно. Дуусаад заавал{" "}
           <b>&quot;Илгээх&quot;</b> дарна. Багш нөхөлт нээсэн тохиолдолд хоцорсон ажлыг оруулж болох ч <b>&quot;хоцорсон&quot;</b> гэж тэмдэглэгдэнэ.
         </p>
+
+        {parentNotes.length > 0 && (
+          <div className="mt-5">
+            <ParentNotes
+              studentId={me.id}
+              childName={me.name}
+              notes={parentNotes.map((n) => ({ id: n.id, author: n.author, body: n.body, created_at: n.created_at }))}
+              viewer="student"
+            />
+          </div>
+        )}
 
         {peerTasks.some((t) => t.targets.length) && (
           <section className="mt-6 rounded-2xl bg-emerald-50 p-5 ring-1 ring-emerald-100">

@@ -18,6 +18,8 @@ export type Student = {
   class_id: string;
   name: string;
   login_code: string;
+  /** Эцэг эхийн нэвтрэх урилгын код. Багш үүсгэтэл хоосон. */
+  parent_code: string | null;
   attendance_score: number | null;
   bonus_score: number | null;
   bonus_note: string;
@@ -90,6 +92,15 @@ export type Comment = {
   body: string;
   score: number | null;
   version_no: number | null; // аль хувилбар дээр бичсэн
+  created_at: string;
+};
+
+/** Эцэг эх тайланг уншаад хүүхдэдээ бичсэн зөвлөгөө */
+export type ParentNote = {
+  id: string;
+  student_id: string;
+  author: string; // "Ээж", "Аав" гэх мэт — эцэг эх өөрөө бичнэ
+  body: string;
   created_at: string;
 };
 

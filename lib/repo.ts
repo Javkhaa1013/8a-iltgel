@@ -17,6 +17,7 @@ export type Table =
   | "comments"
   | "reviews"
   | "extensions"
+  | "parent_notes"
   | "settings"
   | "rate_limits";
 type Row = Record<string, unknown>;

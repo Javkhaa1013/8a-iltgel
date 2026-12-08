@@ -1,8 +1,17 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { DEFAULT_STAGES, peerReviewEnd, sanitizeStages, stageEnd, stageStart, windowState } from "../lib/stages.ts";
+import { DEFAULT_STAGES, peerReviewEnd, sanitizeStages, stageEnd, stageStart, windowState, type Stage } from "../lib/stages.ts";
 
-const stage = DEFAULT_STAGES[0]; // 2026-10-05 .. 2026-10-09 (Улаанбаатарын цаг)
+// Багш хуваариа өөрчилдөг тул туршилт DEFAULT_STAGES-ийн огноонд биш, өөрийн шатанд үндэслэнэ
+const stage: Stage = {
+  id: "test-1",
+  assignment: "article",
+  label: "Ноорог",
+  kind: "image",
+  start: "2026-10-05",
+  end: "2026-10-09",
+  max: 10,
+};
 const at = (s: string) => new Date(s);
 
 test("windowState: эхлэхээс өмнө upcoming", () => {
@@ -25,6 +34,12 @@ test("windowState: сунгалт хугацааг уртасгана, боги�
   assert.equal(windowState(stage, "2026-10-01T00:00:00+08:00", at("2026-10-08T12:00:00+08:00")), "open");
 });
 
+test("windowState: дуусах цаг (endTime) заасан бол тэр цагт хаагдана", () => {
+  const timed: Stage = { ...stage, endTime: "20:00" };
+  assert.equal(windowState(timed, null, at("2026-10-09T19:59:00+08:00")), "open");
+  assert.equal(windowState(timed, null, at("2026-10-09T20:01:00+08:00")), "closed");
+});
+
 test("stageStart / stageEnd / peerReviewEnd", () => {
   assert.equal(stageStart(stage).toISOString(), "2026-10-04T16:00:00.000Z");
   assert.equal(stageEnd(stage).toISOString(), "2026-10-09T15:59:59.999Z");
@@ -44,8 +59,25 @@ test("sanitizeStages: байхгүй огноог татгалзана", () => {
   assert.ok(bad("2026-10-05", "2026-10-09"));
 });
 
-test("sanitizeStages: id, төрөл өөрчлөгдөхгүй; хэт их оноо default-д буцна", () => {
-  const out = sanitizeStages(DEFAULT_STAGES.map((s) => ({ ...s, kind: "image", max: 1000 })))!;
-  assert.deepEqual(out.map((s) => s.kind), DEFAULT_STAGES.map((s) => s.kind));
-  assert.deepEqual(out.map((s) => s.max), DEFAULT_STAGES.map((s) => s.max));
+test("sanitizeStages: id, төрөл хэвээр; хэт их оноог татгалзана", () => {
+  const out = sanitizeStages(DEFAULT_STAGES.map((s) => ({ ...s, kind: "text" })))!;
+  assert.deepEqual(
+    out.map((s) => s.id),
+    DEFAULT_STAGES.map((s) => s.id)
+  );
+  assert.deepEqual(
+    out.map((s) => s.kind),
+    DEFAULT_STAGES.map(() => "text")
+  );
+  // 0-100-аас гадуур оноо — хуваарь бүхэлдээ татгалзана (багшид алдаа харуулна)
+  assert.equal(sanitizeStages(DEFAULT_STAGES.map((s) => ({ ...s, max: 1000 }))), null);
+  assert.equal(sanitizeStages(DEFAULT_STAGES.map((s) => ({ ...s, max: -1 }))), null);
+});
+
+test("sanitizeStages: нөхөлт ба анхны хугацааг хадгална", () => {
+  const out = sanitizeStages([{ ...stage, catchup: true, lateAfter: "2026-10-09T15:59:59.999Z" }])!;
+  assert.equal(out[0].catchup, true);
+  assert.equal(out[0].lateAfter, "2026-10-09T15:59:59.999Z");
+  // Нөхөлт тэмдэглээгүй бол талбар нь бүр байхгүй (хуваарь цэвэр хадгалагдана)
+  assert.equal(sanitizeStages([stage])![0].catchup, undefined);
 });

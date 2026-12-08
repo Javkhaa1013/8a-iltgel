@@ -32,6 +32,9 @@ export default function Nav({ studentName, teacher }: Props) {
             <Link href="/login" className="rounded-xl bg-violet-600 px-3 py-2 text-white hover:bg-violet-700">
               Сурагч нэвтрэх
             </Link>
+            <Link href="/parent" className="rounded-xl px-3 py-2 text-slate-600 hover:bg-white">
+              👨‍👩‍👧 Эцэг эх
+            </Link>
             <Link href="/teacher" className="rounded-xl px-3 py-2 text-slate-600 hover:bg-white">
               Багш
             </Link>

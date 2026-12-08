@@ -12,5 +12,5 @@ export default async function ParentReportPage({ params }: { params: Promise<{ t
   const [id, token] = decodeURIComponent((await params).token).split(".");
   if (!id || !UUID_RE.test(id) || !verifyReportToken(id, token ?? "")) notFound();
   if (!(await getStudent(id))) notFound();
-  return <Report id={id} forParent />;
+  return <Report id={id} forParent parentToken={token} />;
 }

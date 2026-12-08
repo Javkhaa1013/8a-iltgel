@@ -1,11 +1,16 @@
+import { headers } from "next/headers";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import Nav from "@/components/Nav";
+import ParentNotes from "@/components/ParentNotes";
+import QrCode from "@/components/QrCode";
 import AcceptDraftButton from "@/components/teacher/AcceptDraftButton";
 import ExtensionControl from "@/components/teacher/ExtensionControl";
-import ParentLink from "@/components/teacher/ParentLink";
+import ParentAccess from "@/components/teacher/ParentAccess";
 import { canAccessClass, currentTeacher, reportToken } from "@/lib/auth";
 import { getStages, getStudent, listDrafts, listExtensions, listSubmissions, studentTotals } from "@/lib/data";
+import { ensureParentCode, listParentNotes } from "@/lib/parent";
+import { siteOrigin } from "@/lib/site";
 import { UUID_RE } from "@/lib/repo";
 import { ASSIGNMENTS, ATTENDANCE_MAX, formatUB, now, rangeLabel, windowState } from "@/lib/stages";
 
@@ -18,12 +23,16 @@ export default async function TeacherStudentPage({ params }: { params: Promise<{
   if (!UUID_RE.test(id)) notFound();
   const student = await getStudent(id);
   if (!student || !canAccessClass(session, student.class_id)) notFound();
-  const [stages, subs, exts, drafts] = await Promise.all([
+  const [stages, subs, exts, drafts, parentCode, parentNotes, origin] = await Promise.all([
     getStages(student.class_id),
     listSubmissions({ student_id: id }),
     listExtensions({ student_id: id }),
     listDrafts({ student_id: id }),
+    ensureParentCode(student),
+    listParentNotes(id),
+    siteOrigin(await headers()),
   ]);
+  const invitePath = `/parent?k=${parentCode}`;
   const totals = studentTotals(student, stages, subs);
   const at = now();
 
@@ -38,7 +47,6 @@ export default async function TeacherStudentPage({ params }: { params: Promise<{
           <h1 className="font-display text-2xl font-bold">{student.name}</h1>
           <span className="rounded-lg bg-slate-100 px-2 py-1 font-mono font-bold tracking-widest">{student.login_code}</span>
           <span className="ml-auto flex flex-wrap items-center gap-2">
-            <ParentLink path={`/report/${id}.${reportToken(id)}`} />
             <Link href={`/teacher/report/${id}`} className="rounded-xl bg-violet-600 px-4 py-2 font-bold text-white hover:bg-violet-700">
               📄 Явцын тайлан
             </Link>
@@ -47,6 +55,25 @@ export default async function TeacherStudentPage({ params }: { params: Promise<{
         <p className="mt-2 text-slate-600">
           Нийт: <b className="font-display text-lg">{totals.total}</b> (ирц/идэвх {totals.attendance ?? "—"}/{ATTENDANCE_MAX}, бүтээл {totals.works}, нэмэлт {totals.bonus})
         </p>
+
+        <div className="mt-4 flex flex-col gap-3">
+          <ParentAccess
+            studentId={id}
+            name={student.name}
+            code={parentCode}
+            invitePath={invitePath}
+            reportPath={`/report/${id}.${reportToken(id)}`}
+            qr={<QrCode text={`${origin}${invitePath}`} className="w-full" label={`${student.name} — эцэг эхийн QR`} />}
+          />
+          {parentNotes.length > 0 && (
+            <ParentNotes
+              studentId={id}
+              childName={student.name}
+              notes={parentNotes.map((n) => ({ id: n.id, author: n.author, body: n.body, created_at: n.created_at }))}
+              viewer="teacher"
+            />
+          )}
+        </div>
 
         {ASSIGNMENTS.map((a) => (
           <section key={a.id} className="mt-6">

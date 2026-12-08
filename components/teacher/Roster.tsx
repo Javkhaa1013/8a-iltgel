@@ -58,9 +58,14 @@ export default function Roster({ students }: { students: Student[] }) {
         <div className="flex items-center gap-3">
           <h2 className="font-display font-bold">👥 Анги ({students.length})</h2>
           {students.length > 0 && (
-            <Link href="/teacher/codes" target="_blank" className="ml-auto rounded-xl bg-slate-100 px-3 py-2 text-sm font-semibold hover:bg-slate-200">
-              🖨️ Код хэвлэх
-            </Link>
+            <span className="ml-auto flex flex-wrap gap-2">
+              <Link href="/teacher/codes" target="_blank" className="rounded-xl bg-slate-100 px-3 py-2 text-sm font-semibold hover:bg-slate-200">
+                🖨️ Сурагчийн код хэвлэх
+              </Link>
+              <Link href="/teacher/parents" target="_blank" className="rounded-xl bg-violet-100 px-3 py-2 text-sm font-semibold text-violet-800 hover:bg-violet-200">
+                👨‍👩‍👧 Эцэг эхийн QR хэвлэх
+              </Link>
+            </span>
           )}
         </div>
         <p className="mt-1 text-sm text-slate-500">Кодыг хүүхэд бүрт тусад нь өгнө үү. Код алдагдвал &quot;Шинэ код&quot; дарахад хуучин код ажиллахаа болино.</p>

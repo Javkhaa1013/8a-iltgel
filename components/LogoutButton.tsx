@@ -2,12 +2,12 @@
 
 import { useRouter } from "next/navigation";
 
-export default function LogoutButton({ who }: { who: "teacher" | "student" }) {
+export default function LogoutButton({ who }: { who: "teacher" | "student" | "parent" }) {
   const router = useRouter();
   return (
     <button
       onClick={async () => {
-        await fetch(who === "teacher" ? "/api/teacher" : "/api/student", { method: "DELETE" });
+        await fetch(`/api/${who === "teacher" ? "teacher" : who === "parent" ? "parent" : "student"}`, { method: "DELETE" });
         router.push("/");
         router.refresh();
       }}

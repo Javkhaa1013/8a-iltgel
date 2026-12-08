@@ -126,6 +126,20 @@ update public.students set class_id = (select id from public.classes order by cr
 
 create index if not exists students_class_idx on public.students (class_id);
 
+-- Эцэг эхийн нэвтрэх урилгын код (QR-аар уншуулна). Хоосон байж болно — багш хэрэгтэй үед үүсгэнэ.
+alter table public.students add column if not exists parent_code text;
+create unique index if not exists students_parent_code_idx on public.students (parent_code);
+
+-- Эцэг эх хүүхдээ тайланг уншаад бичсэн зөвлөгөө, сэтгэгдэл (хүүхэд ба багш харна)
+create table if not exists public.parent_notes (
+  id uuid primary key default gen_random_uuid(),
+  student_id uuid not null references public.students(id) on delete cascade,
+  author text not null default '',
+  body text not null default '',
+  created_at timestamptz not null default now()
+);
+create index if not exists parent_notes_student_idx on public.parent_notes (student_id);
+
 create index if not exists reviews_submission_idx on public.reviews (submission_id);
 create index if not exists versions_submission_idx on public.submission_versions (submission_id);
 create index if not exists submissions_student_idx on public.submissions (student_id);
@@ -142,6 +156,7 @@ alter table public.drafts enable row level security;
 alter table public.submission_versions enable row level security;
 alter table public.reviews enable row level security;
 alter table public.rate_limits enable row level security;
+alter table public.parent_notes enable row level security;
 notify pgrst, 'reload schema';
 `;
 

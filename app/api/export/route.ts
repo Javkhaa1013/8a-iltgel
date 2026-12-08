@@ -7,7 +7,7 @@ import { formatUB, now } from "@/lib/stages";
 // Багш: өгөгдлийг нэг JSON файлаар татна (улирлын эцсийн архив, нөөц).
 // Админ бүх ангийг, ангийн багш зөвхөн өөрийн ангиа авна.
 // Зургууд Supabase Storage-д хадгалагддаг тул энд холбоосоор нь орно.
-const TABLES: Table[] = ["submissions", "submission_versions", "drafts", "comments", "reviews", "extensions"];
+const TABLES: Table[] = ["submissions", "submission_versions", "drafts", "comments", "reviews", "extensions", "parent_notes"];
 
 export async function GET() {
   const guard = await teacherGuard();
@@ -38,6 +38,7 @@ export async function GET() {
     reviews: bySubmission(raw.reviews),
     drafts: byStudent(raw.drafts),
     extensions: byStudent(raw.extensions),
+    parent_notes: byStudent(raw.parent_notes),
     image_urls: [
       ...new Set(
         [...submissions, ...bySubmission(raw.submission_versions)].flatMap((s) => (Array.isArray(s.images) ? (s.images as string[]) : []))

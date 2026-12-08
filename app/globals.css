@@ -21,6 +21,51 @@ body {
   overflow-wrap: anywhere;
 }
 
+/* Нийтлэлийн бичвэр: догол мөртэй, уншихад тааламжтай хэлбэр */
+.article-prose {
+  font-family: var(--font-serif);
+  font-size: 1.1875rem;
+  line-height: 1.9;
+  color: #241f3d;
+  overflow-wrap: break-word;
+}
+.article-prose p {
+  margin: 0;
+  text-indent: 2em;
+  text-align: justify;
+  text-justify: inter-word;
+}
+.article-prose p + p {
+  margin-top: 0.4em;
+}
+/* Эхний догол мөр ба яриа (— ...) догол мөр авахгүй */
+.article-prose p:first-child {
+  text-indent: 0;
+}
+.article-prose p.dialogue {
+  text-indent: 1em;
+  text-align: left;
+}
+/* Эхний үсгийг томоор (нийтлэгдсэн хуудсанд) */
+.article-prose.drop-cap > p:first-child::first-letter {
+  float: left;
+  margin: 0.05em 0.08em 0 0;
+  font-family: var(--font-display);
+  font-size: 3.2em;
+  font-weight: 700;
+  line-height: 0.86;
+  color: #6d28d9;
+}
+@media (max-width: 640px) {
+  .article-prose {
+    font-size: 1.0625rem;
+    line-height: 1.8;
+  }
+  .article-prose p {
+    text-align: left;
+  }
+}
+
 /* Сэтгэгдэлтэй хэсэг */
 .hl {
   border-radius: 3px;
@@ -67,6 +112,10 @@ body {
   }
   .print-break {
     break-before: page;
+  }
+  .article-prose {
+    font-size: 11.5pt;
+    line-height: 1.6;
   }
   * {
     -webkit-print-color-adjust: exact !important;

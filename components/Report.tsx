@@ -1,5 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import LogoutButton from "@/components/LogoutButton";
+import ParentNotes from "@/components/ParentNotes";
 import PrintButton from "@/components/PrintButton";
 import ZoomImage from "@/components/ZoomImage";
 import {
@@ -18,21 +20,36 @@ import {
 import { average, ratingsToScore } from "@/lib/rubric";
 import { UUID_RE } from "@/lib/repo";
 import { ASSIGNMENTS, ATTENDANCE_MAX, formatUB, isLate, now, rangeLabel, stageEnd } from "@/lib/stages";
+import { listParentNotes } from "@/lib/parent";
 import { diffStats, wordCount, wordDiff } from "@/lib/textTools";
 import type { Comment, Version } from "@/lib/types";
 
 
 // Эцэг эхэд өгөх явцын тайлан (хэвлэж эсвэл PDF болгож өгнө)
 /** Явцын тайлан. Багш болон (нууц холбоосоор) эцэг эх хоёулаа үзнэ. */
-export default async function Report({ id, forParent = false }: { id: string; forParent?: boolean }) {
+export default async function Report({
+  id,
+  forParent = false,
+  parentToken,
+  showLogout = false,
+}: {
+  id: string;
+  /** Эцэг эх үзэж байна — зөвлөгөө бичих хэсэг нээгдэнэ */
+  forParent?: boolean;
+  /** Нууц холбоосоор үзэж байгаа бол зөвлөгөө бичих эрхийг токеноор батална */
+  parentToken?: string;
+  /** Урилгын кодоор нэвтэрсэн эцэг эх — "Гарах" товч */
+  showLogout?: boolean;
+}) {
   if (!UUID_RE.test(id)) notFound();
   const student = await getStudent(id);
   if (!student) notFound();
 
-  const [stages, subs, exts] = await Promise.all([
+  const [stages, subs, exts, parentNotes] = await Promise.all([
     getStages(student.class_id),
     listSubmissions({ student_id: id }),
     listExtensions({ student_id: id }),
+    listParentNotes(id),
   ]);
   const comments = new Map<string, Comment[]>();
   const versions = new Map<string, Version[]>();
@@ -69,6 +86,7 @@ export default async function Report({ id, forParent = false }: { id: string; fo
           </Link>
         )}
         <PrintButton label="🖨️ Хэвлэх / PDF болгох" />
+        {showLogout && <LogoutButton who="parent" />}
       </div>
 
       <header className="border-b-4 border-violet-600 pb-4">
@@ -271,6 +289,20 @@ export default async function Report({ id, forParent = false }: { id: string; fo
           </section>
         );
       })}
+
+      {/* Эцэг эх тайлантай танилцаад хүүхдэдээ бичих зөвлөгөө (багшид зөвхөн бичсэн байвал) */}
+      {(forParent || parentNotes.length > 0) && (
+      <div className="mt-10 print-break">
+        <ParentNotes
+          studentId={id}
+          childName={student.name}
+          notes={parentNotes.map((n) => ({ id: n.id, author: n.author, body: n.body, created_at: n.created_at }))}
+          canWrite={forParent}
+          token={parentToken}
+          viewer={forParent ? "parent" : "teacher"}
+        />
+      </div>
+      )}
 
       <footer className="mt-12 grid grid-cols-2 gap-8 text-sm text-slate-600">
         <div className="border-t border-slate-300 pt-2">Багш:</div>

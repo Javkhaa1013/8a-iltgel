@@ -4,6 +4,18 @@ export const words = (text: string) => text.toLowerCase().match(/[\p{L}\p{N}]+/g
 
 export const wordCount = (text: string) => words(text).length;
 
+/**
+ * Бичвэрийг догол мөрүүд болгож хуваана: хоосон мөр, эсвэл нэг шинэ мөр = шинэ догол мөр.
+ * Хүүхэд хэрхэн бичсэнээ хүндэтгэнэ — олон хоосон мөрийг нэг болгож цэгцэлнэ.
+ */
+export function paragraphs(text: string): string[] {
+  return (text ?? "")
+    .replace(/\r\n?/g, "\n")
+    .split(/\n+/)
+    .map((p) => p.trim())
+    .filter(Boolean);
+}
+
 export type DiffPart = { type: "same" | "add" | "del"; text: string };
 
 /** Үгийн түвшний ялгаа (LCS). Ноорог-2 → Эцсийн бүтээл хэрхэн сайжирсныг харуулна. */

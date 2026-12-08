@@ -140,3 +140,38 @@ export function verifyReportToken(studentId: string, token: string) {
   if (!token || token.length !== 32) return false;
   return safeEqual(token, reportToken(studentId));
 }
+
+// ---- Эцэг эхийн нэвтрэлт (урилгын код / QR) ----
+// Багш хүүхэд бүрт 8 тэмдэгт урилгын код үүсгэж, QR-тай карт болгон эцэг эхэд өгнө.
+// Код нь зөвхөн тэр нэг хүүхдийн тайланг нээнэ. Багш шинэ код үүсгэвэл хуучин нь (сесс ч) хүчингүй болно.
+
+export const PARENT_COOKIE = "parent_session";
+export const PARENT_CODE_LEN = 8;
+
+export function generateParentCode() {
+  return Array.from({ length: PARENT_CODE_LEN }, () => CODE_ALPHABET[randomInt(CODE_ALPHABET.length)]).join("");
+}
+
+const parentTag = (code: string) => createHash("sha256").update("parent:" + code).digest("hex").slice(0, 12);
+
+export const parentToken = (student: Pick<Student, "id" | "parent_code">) =>
+  sign(`parent:${student.id}:${parentTag(student.parent_code ?? "")}`);
+
+/** Урилгын кодоор нэвтэрсэн эцэг эхийн хүүхэд */
+export async function currentParentChild(): Promise<Student | null> {
+  const payload = verify((await cookies()).get(PARENT_COOKIE)?.value);
+  if (!payload?.startsWith("parent:")) return null;
+  const [, id, tag] = payload.split(":");
+  const [student] = id ? await repo().select<Student>("students", { id }) : [];
+  if (!student?.parent_code) return null; // багш кодыг цуцалсан
+  return tag === parentTag(student.parent_code) ? student : null;
+}
+
+/**
+ * Эцэг эх тухайн хүүхдэд хандах эрхтэй эсэх: урилгын кодоор нэвтэрсэн, эсвэл нууц холбоосны токентой.
+ * Нэг хүүхдээс өөр хүүхдийн юунд ч хүрэхгүй.
+ */
+export async function parentAccessTo(studentId: string, token?: string) {
+  if (token && verifyReportToken(studentId, token)) return true;
+  return (await currentParentChild())?.id === studentId;
+}

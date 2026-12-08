@@ -1,16 +1,16 @@
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import PrintButton from "@/components/PrintButton";
-import { isTeacher } from "@/lib/auth";
-import { listStudents } from "@/lib/data";
+import { scopedStudents, teacherGuard } from "@/lib/guard";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Нэвтрэх кодууд · 8А" };
 
 // Хайчилж хүүхэд бүрт өгөх кодын картууд (сайтын хаяг, товч заавартай)
 export default async function CodesPage() {
-  if (!(await isTeacher())) redirect("/teacher");
-  const [students, h] = await Promise.all([listStudents(), headers()]);
+  const guard = await teacherGuard();
+  if (!guard) redirect("/teacher");
+  const [students, h] = await Promise.all([scopedStudents(guard), headers()]);
   const site = `${h.get("host") ?? "iltgel-8a.vercel.app"}/login`;
 
   return (

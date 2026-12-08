@@ -1,6 +1,7 @@
 import { CODE_ALPHABET, generateCode, normalizeCode } from "@/lib/auth";
 import { listStudents } from "@/lib/data";
 import { canTouchStudent, teacherGuard } from "@/lib/guard";
+import { ensureParentCode } from "@/lib/parent";
 import { fail, ok, readJson, score, str } from "@/lib/http";
 import { repo } from "@/lib/repo";
 import { ATTENDANCE_MAX } from "@/lib/stages";
@@ -12,9 +13,15 @@ export async function PATCH(req: Request, { params }: Ctx) {
   const guard = await teacherGuard();
   if (!guard) return fail("Зөвхөн багш", 403);
   const { id } = await params;
-  if (!(await canTouchStudent(guard.session, id))) return fail("Сурагч олдсонгүй", 404);
+  const student = await canTouchStudent(guard.session, id);
+  if (!student) return fail("Сурагч олдсонгүй", 404);
 
   const body = await readJson(req);
+  // Эцэг эхийн урилгын код: шинээр үүсгэх (хуучин код, QR карт ажиллахаа болино)
+  if (body.reset_parent_code === true) {
+    const code = await ensureParentCode(student, true);
+    return ok({ ...student, parent_code: code });
+  }
   const patch: Record<string, unknown> = {};
   if (body.name !== undefined) {
     const name = str(body.name, 80).trim();
@@ -69,6 +76,7 @@ export async function DELETE(_req: Request, { params }: Ctx) {
   await repo().remove("drafts", { student_id: id });
   await repo().remove("comments", { author_student_id: id });
   await repo().remove("extensions", { student_id: id });
+  await repo().remove("parent_notes", { student_id: id });
   await repo().remove("submissions", { student_id: id });
   await repo().remove("students", { id });
   return ok();

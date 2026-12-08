@@ -3,6 +3,8 @@
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { formatUB } from "@/lib/stages";
+import { paragraphs } from "@/lib/textTools";
+import ArticleBody from "@/components/ArticleBody";
 import ZoomImage from "@/components/ZoomImage";
 import { uploadImage } from "@/lib/uploadImage";
 
@@ -67,6 +69,7 @@ export default function StageEditor({ stage, deadline, catchup = false, lateNow 
     draftIsNewer ? { ok: true, text: `📝 ${formatUB(serverDraft!.updated_at)}-д хадгалсан ноорог нээгдлээ. Дуусаад "Илгээх" товчоо дараарай!` } : null
   );
   const [edits, setEdits] = useState(0); // хадгалаагүй өөрчлөлтийн тоолуур
+  const [preview, setPreview] = useState(false); // нийтлэл шиг (догол мөртэй) харах
   const [save, setSave] = useState<SaveState>(draftIsNewer ? { kind: "saved", at: serverDraft!.updated_at } : { kind: "idle" });
   const pasted = useRef(0);
   const fileRef = useRef<HTMLInputElement>(null);
@@ -182,6 +185,7 @@ export default function StageEditor({ stage, deadline, catchup = false, lateNow 
   }
 
   const words = body.trim() ? body.trim().split(/\s+/).length : 0;
+  const paras = paragraphs(body).length;
   const urgent = left < 24 * 3600_000;
   const timerCls = markedLate
     ? "bg-amber-500 text-white"
@@ -290,16 +294,41 @@ export default function StageEditor({ stage, deadline, catchup = false, lateNow 
                 placeholder="Нийтлэлийн гарчиг"
                 className="w-full border-b-2 border-slate-100 pb-2 font-display text-xl font-bold outline-none focus:border-violet-400 sm:text-2xl"
               />
-              <textarea
-                value={body}
-                onChange={(e) => (setBody(e.target.value), touch())}
-                onPaste={(e) => (pasted.current += e.clipboardData.getData("text/plain").length)}
-                readOnly={closed}
-                maxLength={30000}
-                placeholder="Энд бичнэ үү…"
-                className="article-text mt-4 min-h-[55vh] w-full resize-y rounded-xl bg-slate-50 p-3 outline-none focus:bg-white focus:ring-2 focus:ring-violet-200 sm:min-h-[480px] sm:p-4"
-              />
-              <div className="mt-1 text-right text-sm text-slate-400">{words} үг</div>
+              <div className="mt-3 flex flex-wrap items-center gap-2 text-xs">
+                <span className="rounded-lg bg-slate-100 px-2 py-1 font-semibold text-slate-600">
+                  ¶ Шинэ санаа = шинэ догол мөр: <b>Enter</b> дарж шинэ мөрөөс үргэлжлүүлээрэй
+                </span>
+                <button
+                  onClick={() => setPreview((v) => !v)}
+                  className={`ml-auto rounded-lg px-3 py-1.5 font-bold ${preview ? "bg-violet-600 text-white" : "bg-violet-50 text-violet-700 hover:bg-violet-100"}`}
+                >
+                  {preview ? "✏️ Бичих" : "👁 Нийтлэл шиг харах"}
+                </button>
+              </div>
+              {preview ? (
+                <div className="mt-2 min-h-[55vh] rounded-xl bg-white p-4 ring-1 ring-slate-200 sm:min-h-[480px] sm:p-6">
+                  <h2 className="font-display text-xl font-bold sm:text-2xl">{title || "Гарчиггүй"}</h2>
+                  <div className="mx-auto mt-4 h-px w-16 bg-violet-200" />
+                  {body.trim() ? (
+                    <ArticleBody body={body} className="mt-4" />
+                  ) : (
+                    <p className="mt-4 text-slate-400">Бичвэр хоосон байна.</p>
+                  )}
+                </div>
+              ) : (
+                <textarea
+                  value={body}
+                  onChange={(e) => (setBody(e.target.value), touch())}
+                  onPaste={(e) => (pasted.current += e.clipboardData.getData("text/plain").length)}
+                  readOnly={closed}
+                  maxLength={30000}
+                  placeholder={"Энд бичнэ үү…\n\nШинэ догол мөр гаргахдаа Enter дарна. Хэвлэгдэхдээ догол мөр бүр эхний зайтай, гоё хэлбэртэй харагдана."}
+                  className="article-text mt-2 min-h-[55vh] w-full resize-y rounded-xl bg-slate-50 p-3 outline-none focus:bg-white focus:ring-2 focus:ring-violet-200 sm:min-h-[480px] sm:p-4"
+                />
+              )}
+              <div className="mt-1 text-right text-sm text-slate-400">
+                {words} үг · {paras} догол мөр
+              </div>
             </>
           )}
 
