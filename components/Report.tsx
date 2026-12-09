@@ -22,7 +22,7 @@ import { UUID_RE } from "@/lib/repo";
 import { ASSIGNMENTS, ATTENDANCE_MAX, formatUB, isLate, now, rangeLabel, stageEnd } from "@/lib/stages";
 import { listParentNotes } from "@/lib/parent";
 import { diffStats, wordCount, wordDiff } from "@/lib/textTools";
-import type { Comment, Version } from "@/lib/types";
+import type { Comment, Submission, Version } from "@/lib/types";
 
 
 // Эцэг эхэд өгөх явцын тайлан (хэвлэж эсвэл PDF болгож өгнө)
@@ -60,6 +60,14 @@ export default async function Report({
       versions.set(s.id, await listVersions(s.id));
     })
   );
+  // Багшийн засварыг сурагчийн ажлаас салгаж харуулна
+  const studentVersions = (subId: string) => (versions.get(subId) ?? []).filter((v) => v.editor === "student");
+  /** Сурагч өөрөө сүүлд илгээсэн бичвэр — багшийн найруулгын засвараас өмнөх хувилбар */
+  const studentBody = (sub: Submission) => {
+    const vs = studentVersions(sub.id);
+    return vs.length ? vs[vs.length - 1].body : sub.body;
+  };
+
   // Шалгуурын үнэлгээнээс тооцсон оноо: авсан (өөрийн, найзуудын) ба өгсөн (хөндлөнгийн үнэлгээ хийсэн эсэх)
   const reviewScores = (subId: string, role: "self" | "peer", max: number) =>
     average(
@@ -184,7 +192,7 @@ export default async function Report({
         const texts = aSubs.filter((x) => x.sub && x.st.kind === "text");
         const first = texts[0]?.sub;
         const last = texts[texts.length - 1]?.sub;
-        const diff = first && last && first.id !== last.id ? wordDiff(first.body, last.body) : null;
+        const diff = first && last && first.id !== last.id ? wordDiff(studentBody(first), studentBody(last)) : null;
         const stats = diff && diffStats(diff);
 
         return (
@@ -203,7 +211,7 @@ export default async function Report({
                       <>
                         <div className="text-slate-500">{st.kind === "image" ? `📷 ${sub.images.length} хуудас гар бичмэл` : `✍️ ${wordCount(sub.body)} үг`}</div>
                         {(() => {
-                          const vs = versions.get(sub.id) ?? [];
+                          const vs = studentVersions(sub.id);
                           return vs.length > 1 ? (
                             <div className="mt-1 text-slate-600">
                               🕘 {vs.length} удаа засаж илгээсэн:{" "}
@@ -213,6 +221,9 @@ export default async function Report({
                             </div>
                           ) : null;
                         })()}
+                        {sub.teacher_edited_at && (
+                          <div className="mt-1 font-semibold text-amber-700">✏️ Багш найруулгыг засварласан ({formatUB(sub.teacher_edited_at).slice(5)})</div>
+                        )}
                         <div className="mt-1 text-slate-600">
                           Сэтгэгдэл: багш {cs.filter((c) => c.author_role === "teacher").length}, ангийнхан {cs.filter((c) => c.author_role === "peer").length}, өөрөө{" "}
                           {cs.filter((c) => c.author_role === "self").length}
@@ -254,7 +265,7 @@ export default async function Report({
             {diff && stats && (
               <div className="mt-5">
                 <div className="text-sm font-bold text-slate-600">
-                  Хэрхэн сайжруулсан: {texts[0].st.label} ({wordCount(first!.body)} үг) → {texts[texts.length - 1].st.label} ({wordCount(last!.body)} үг)
+                  Хэрхэн сайжруулсан: {texts[0].st.label} ({wordCount(studentBody(first!))} үг) → {texts[texts.length - 1].st.label} ({wordCount(studentBody(last!))} үг)
                   <span className="ml-2 rounded bg-emerald-100 px-1.5 text-emerald-800">+{stats.added} үг нэмсэн</span>
                   <span className="ml-1 rounded bg-rose-100 px-1.5 text-rose-800">−{stats.removed} үг хассан/зассан</span>
                 </div>
@@ -266,6 +277,44 @@ export default async function Report({
                 </p>
               </div>
             )}
+
+            {/* Багшийн найруулгын засвар — эцэг эх сурагчийн бичсэнээс салгаж харна */}
+            {aSubs
+              .filter((x) => x.st.kind === "text" && x.sub?.teacher_edited_at)
+              .map(({ st, sub }) => {
+                const before = studentBody(sub!);
+                const tdiff = before === sub!.body ? null : wordDiff(before, sub!.body);
+                const ts = tdiff && diffStats(tdiff);
+                return (
+                  <div key={st.id} className="mt-5">
+                    <div className="text-sm font-bold text-slate-600">
+                      ✏️ Багшийн найруулгын засвар — {st.label}
+                      <span className="ml-2 font-normal text-slate-500">{formatUB(sub!.teacher_edited_at!)}</span>
+                      {ts && (
+                        <>
+                          <span className="ml-2 rounded bg-emerald-100 px-1.5 text-emerald-800">+{ts.added} үг</span>
+                          <span className="ml-1 rounded bg-rose-100 px-1.5 text-rose-800">−{ts.removed} үг</span>
+                        </>
+                      )}
+                    </div>
+                    {tdiff ? (
+                      <>
+                        <div className="article-text mt-2 rounded-xl border border-amber-200 bg-amber-50/60 p-4 text-base">
+                          {tdiff.map((p, i) =>
+                            p.type === "same" ? <span key={i}>{p.text}</span> : <span key={i} className={p.type === "add" ? "diff-add" : "diff-del"}>{p.text}</span>
+                          )}
+                        </div>
+                        <p className="mt-1 text-xs text-slate-500">
+                          <span className="diff-del px-1">улаан</span> — багш зассан/хассан, <span className="diff-add px-1">ногоон</span> — багш нэмсэн. Хүүхдийн өөрийн бичсэн
+                          хувилбар түүхэнд хэвээр хадгалагдсан бөгөөд дээрх онооны хүснэгтэд зөвхөн түүний ажил тооцогдсон.
+                        </p>
+                      </>
+                    ) : (
+                      <p className="mt-1 text-sm text-slate-500">Багш зөвхөн хэлбэржүүлэлтийг (догол мөр, эгнүүлэлт) засварласан — үг, найруулга нь хөдлөөгүй.</p>
+                    )}
+                  </div>
+                );
+              })}
 
             {(() => {
               const teacherNotes = aSubs.flatMap(({ st, sub }) =>
