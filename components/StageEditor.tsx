@@ -5,10 +5,11 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { formatUB } from "@/lib/stages";
 import { paragraphs } from "@/lib/textTools";
 import ArticleBody from "@/components/ArticleBody";
+import RichEditor from "@/components/RichEditor";
 import ZoomImage from "@/components/ZoomImage";
 import { uploadImage } from "@/lib/uploadImage";
 
-type Content = { title: string; body: string; images: string[]; updated_at: string };
+type Content = { title: string; body: string; format: string[]; images: string[]; updated_at: string };
 
 type Props = {
   stage: { id: string; kind: "image" | "text"; label: string };
@@ -20,7 +21,7 @@ type Props = {
   serverNow: string;
   existing: Content | null; // сүүлд илгээсэн
   serverDraft: Content | null; // серверт автоматаар хадгалагдсан, илгээгээгүй ноорог
-  previous: { label: string; kind: "image" | "text"; title: string; body: string; images: string[] } | null;
+  previous: { label: string; kind: "image" | "text"; title: string; body: string; format: string[]; images: string[] } | null;
 };
 
 type SaveState = { kind: "idle" | "saving" | "saved" | "error"; at?: string };
@@ -46,8 +47,8 @@ function fmt(ms: number) {
   return d > 0 ? `${d} хоног ${h} цаг ${m} мин` : `${h} цаг ${m} мин ${sec} сек`;
 }
 
-const same = (a: { title: string; body: string; images: string[] }, b: { title: string; body: string; images: string[] } | null) =>
-  !!b && a.title === b.title && a.body === b.body && a.images.join("|") === b.images.join("|");
+const same = (a: { title: string; body: string; format: string[]; images: string[] }, b: { title: string; body: string; format?: string[]; images: string[] } | null) =>
+  !!b && a.title === b.title && a.body === b.body && a.images.join("|") === b.images.join("|") && a.format.join("|") === (b.format ?? []).join("|");
 
 export default function StageEditor({ stage, deadline, catchup = false, lateNow = false, serverNow, existing, serverDraft, previous }: Props) {
   const router = useRouter();
@@ -62,7 +63,9 @@ export default function StageEditor({ stage, deadline, catchup = false, lateNow 
 
   const [title, setTitle] = useState(start?.title ?? "");
   const [body, setBody] = useState(start?.body ?? "");
+  const [format, setFormat] = useState<string[]>(start?.format ?? []);
   const [images, setImages] = useState<string[]>(start?.images ?? []);
+  const [seed, setSeed] = useState(0); // бичвэрийг гаднаас сольсон үед засварлагчийг дахин ачаална
   const [uploading, setUploading] = useState(0);
   const [saving, setSaving] = useState(false);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(
@@ -74,10 +77,10 @@ export default function StageEditor({ stage, deadline, catchup = false, lateNow 
   const pasted = useRef(0);
   const fileRef = useRef<HTMLInputElement>(null);
   const cameraRef = useRef<HTMLInputElement>(null);
-  const latest = useRef({ title, body, images });
-  latest.current = { title, body, images };
+  const latest = useRef({ title, body, format, images });
+  latest.current = { title, body, format, images };
 
-  const unsent = !same({ title, body, images }, existing);
+  const unsent = !same({ title, body, format, images }, existing);
   const touch = () => setEdits((n) => n + 1);
 
   // Серверт ноорог хадгалах (илгээсэнд тооцохгүй)
@@ -123,10 +126,12 @@ export default function StageEditor({ stage, deadline, catchup = false, lateNow 
     try {
       const d = JSON.parse(localStorage.getItem(localKey) || "null");
       const newest = [existing?.updated_at, serverDraft?.updated_at].filter(Boolean).sort().at(-1) ?? "";
-      if (d && d.savedAt > newest && !same(d, start)) {
+      if (d && d.savedAt > newest && !same({ title: d.title ?? "", body: d.body ?? "", format: d.format ?? [], images: d.images ?? [] }, start)) {
         setTitle(d.title ?? "");
         setBody(d.body ?? "");
+        setFormat(Array.isArray(d.format) ? d.format : []);
         setImages(Array.isArray(d.images) ? d.images : []);
+        setSeed((n) => n + 1);
         setMsg({ ok: true, text: "📝 Хадгалагдаагүй үлдсэн бичвэр сэргээгдлээ" });
         touch();
       }
@@ -164,7 +169,7 @@ export default function StageEditor({ stage, deadline, catchup = false, lateNow 
     const res = await fetch("/api/submissions", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ stage_id: stage.id, title, body, images, paste_delta: pasted.current }),
+      body: JSON.stringify({ stage_id: stage.id, title, body, format, images, paste_delta: pasted.current }),
     });
     const data = await res.json().catch(() => ({}));
     setSaving(false);
@@ -296,7 +301,7 @@ export default function StageEditor({ stage, deadline, catchup = false, lateNow 
               />
               <div className="mt-3 flex flex-wrap items-center gap-2 text-xs">
                 <span className="rounded-lg bg-slate-100 px-2 py-1 font-semibold text-slate-600">
-                  ¶ Шинэ санаа = шинэ догол мөр: <b>Enter</b> дарж шинэ мөрөөс үргэлжлүүлээрэй
+                  ¶ Шинэ санаа = шинэ догол мөр. Голлуулах, тэгшлэхдээ бичвэрийн дээд товчуудыг ашиглана
                 </span>
                 <button
                   onClick={() => setPreview((v) => !v)}
@@ -310,20 +315,24 @@ export default function StageEditor({ stage, deadline, catchup = false, lateNow 
                   <h2 className="font-display text-xl font-bold sm:text-2xl">{title || "Гарчиггүй"}</h2>
                   <div className="mx-auto mt-4 h-px w-16 bg-violet-200" />
                   {body.trim() ? (
-                    <ArticleBody body={body} className="mt-4" />
+                    <ArticleBody body={body} format={format} className="mt-4" />
                   ) : (
                     <p className="mt-4 text-slate-400">Бичвэр хоосон байна.</p>
                   )}
                 </div>
               ) : (
-                <textarea
+                <RichEditor
                   value={body}
-                  onChange={(e) => (setBody(e.target.value), touch())}
-                  onPaste={(e) => (pasted.current += e.clipboardData.getData("text/plain").length)}
+                  format={format}
+                  resetKey={seed}
                   readOnly={closed}
-                  maxLength={30000}
-                  placeholder={"Энд бичнэ үү…\n\nШинэ догол мөр гаргахдаа Enter дарна. Хэвлэгдэхдээ догол мөр бүр эхний зайтай, гоё хэлбэртэй харагдана."}
-                  className="article-text mt-2 min-h-[55vh] w-full resize-y rounded-xl bg-slate-50 p-3 outline-none focus:bg-white focus:ring-2 focus:ring-violet-200 sm:min-h-[480px] sm:p-4"
+                  placeholder={"Энд бичнэ үү…\n\nШинэ догол мөр гаргахдаа Enter дарна. Догол мөр бүр автоматаар зайтай, гоё хэлбэртэй харагдана."}
+                  onPasteText={(n) => (pasted.current += n)}
+                  onChange={(b, f) => {
+                    setBody(b);
+                    setFormat(f);
+                    touch();
+                  }}
                 />
               )}
               <div className="mt-1 text-right text-sm text-slate-400">
@@ -391,7 +400,7 @@ export default function StageEditor({ stage, deadline, catchup = false, lateNow 
                   <p className="mt-2 line-clamp-6 font-serif text-sm text-slate-600">{previous.body}</p>
                   {stage.kind === "text" && !body.trim() && !closed && (
                     <button
-                      onClick={() => (setTitle(previous.title), setBody(previous.body), touch())}
+                      onClick={() => (setTitle(previous.title), setBody(previous.body), setFormat(previous.format ?? []), setSeed((n) => n + 1), touch())}
                       className="mt-2 w-full rounded-lg bg-slate-100 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-200"
                     >
                       Үүнээс эхэлж засах

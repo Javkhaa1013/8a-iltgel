@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import { normalizeFormat } from "./format";
 import { repo } from "./repo";
 import {
   DEFAULT_STAGES,
@@ -103,6 +104,7 @@ function normalizeSubmission(s: Partial<Submission>): Submission {
     ...(s as Submission),
     title: s.title ?? "",
     body: s.body ?? "",
+    format: normalizeFormat(s.format),
     images: Array.isArray(s.images) ? s.images : [],
     paste_chars: Number(s.paste_chars ?? 0),
     late: s.late === true,
@@ -110,6 +112,7 @@ function normalizeSubmission(s: Partial<Submission>): Submission {
     published: s.published === true,
     author_display: s.author_display === "full" || s.author_display === "anon" ? s.author_display : "short",
     teacher_score: s.teacher_score === null || s.teacher_score === undefined ? null : Number(s.teacher_score),
+    teacher_edited_at: s.teacher_edited_at ?? null,
   };
 }
 
@@ -148,12 +151,19 @@ const withImages = <T extends { images?: unknown }>(r: T) => ({ ...r, images: Ar
 export async function listVersions(submissionId: string): Promise<Version[]> {
   const rows = await repo().select<Version>("submission_versions", { submission_id: submissionId });
   return rows
-    .map((v) => ({ ...withImages(v), version_no: Number(v.version_no), title: v.title ?? "", body: v.body ?? "" }))
+    .map((v) => ({
+      ...withImages(v),
+      version_no: Number(v.version_no),
+      title: v.title ?? "",
+      body: v.body ?? "",
+      format: normalizeFormat(v.format),
+      editor: v.editor === "teacher" ? ("teacher" as const) : ("student" as const),
+    }))
     .sort((a, b) => a.version_no - b.version_no);
 }
 
 export async function listDrafts(where: Partial<Draft> = {}): Promise<Draft[]> {
-  return (await repo().select<Draft>("drafts", where)).map((d) => ({ ...withImages(d), title: d.title ?? "", body: d.body ?? "" }));
+  return (await repo().select<Draft>("drafts", where)).map((d) => ({ ...withImages(d), title: d.title ?? "", body: d.body ?? "", format: normalizeFormat(d.format) }));
 }
 
 export async function getDraft(studentId: string, stageId: string) {
@@ -161,7 +171,7 @@ export async function getDraft(studentId: string, stageId: string) {
   return d ?? null;
 }
 
-type Content = { title?: string; body?: string; images?: string[]; paste_chars?: number };
+type Content = { title?: string; body?: string; format?: string[]; images?: string[]; paste_chars?: number };
 
 /**
  * Бүтээлийг хадгална: шинээр үүсгэх эсвэл шинэчлэх, хувилбарын түүхэнд нэмэх, ноорогийг устгах.
@@ -189,6 +199,7 @@ export async function saveSubmission(studentId: string, stageId: string, content
         // Supabase-ийн default-уудыг локал JSON хадгалалтад ч бичнэ —
         // байхгүй бол уншсан тоо (view_count) харьцуулж шинэчлэхэд таарахгүй
         teacher_score: null,
+        teacher_edited_at: null,
         published: false,
         view_count: 0,
         author_display: "short",
@@ -203,11 +214,40 @@ export async function saveSubmission(studentId: string, stageId: string, content
     version_no: (versions[versions.length - 1]?.version_no ?? 0) + 1,
     title: sub.title,
     body: sub.body,
+    format: sub.format,
     images: sub.images,
+    editor: "student",
     created_at: at,
   });
   await repo().remove("drafts", { student_id: studentId, stage_id: stageId });
   return { submission: sub, created: !existing };
+}
+
+/**
+ * Багш эцсийн бүтээлийн найруулга, үсгийн алдааг засна.
+ * Сурагчийн анхны хувилбар түүхэнд хэвээр үлдэнэ (хувилбарын жагсаалтад "багш" гэж тэмдэглэгдэнэ).
+ * updated_at-д хүрэхгүй — тэр талбар сурагч хэзээ илгээснийг (хоцорсон эсэхийг) заадаг.
+ */
+export async function teacherEditSubmission(sub: Submission, content: Content) {
+  const at = now().toISOString();
+  const [updated] = await repo().update<Submission>(
+    "submissions",
+    { id: sub.id },
+    { title: content.title ?? sub.title, body: content.body ?? sub.body, format: content.format ?? [], teacher_edited_at: at }
+  );
+  const fresh = normalizeSubmission(updated);
+  const versions = await listVersions(sub.id);
+  await repo().insert("submission_versions", {
+    submission_id: sub.id,
+    version_no: (versions[versions.length - 1]?.version_no ?? 0) + 1,
+    title: fresh.title,
+    body: fresh.body,
+    format: fresh.format,
+    images: fresh.images,
+    editor: "teacher",
+    created_at: at,
+  });
+  return fresh;
 }
 
 export async function listExtensions(where: Partial<Extension> = {}) {

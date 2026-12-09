@@ -45,9 +45,10 @@ export default async function StagePage({ params }: { params: Promise<{ stageId:
   const selfReview = reviews.find((r) => r.role === "self");
   const peerReviews = reviews.filter((r) => r.role === "peer");
   const reviewEnd = peerReviewEnd(stage);
-  const pick = (x: { title: string; body: string; images: string[]; updated_at: string }) => ({
+  const pick = (x: { title: string; body: string; format: string[]; images: string[]; updated_at: string }) => ({
     title: x.title,
     body: x.body,
+    format: x.format,
     images: x.images,
     updated_at: x.updated_at,
   });
@@ -77,7 +78,7 @@ export default async function StagePage({ params }: { params: Promise<{ stageId:
             serverNow={at.toISOString()}
             existing={sub ? pick(sub) : null}
             serverDraft={draft ? pick(draft) : null}
-            previous={prev ? { label: prevStage.label, kind: prevStage.kind, title: prev.title, body: prev.body, images: prev.images } : null}
+            previous={prev ? { label: prevStage.label, kind: prevStage.kind, title: prev.title, body: prev.body, format: prev.format, images: prev.images } : null}
           />
         ) : (
           <div className="mt-4 rounded-2xl bg-slate-900 px-5 py-4 text-white">
@@ -119,6 +120,7 @@ export default async function StagePage({ params }: { params: Promise<{ stageId:
             <p className="mb-3 text-sm text-slate-500">Текстээс үг, өгүүлбэр сонгож тэмдэглэл үлдээж болно.</p>
             <SubmissionReview
               submission={{ id: sub.id, title: sub.title, body: sub.body, images: sub.images, kind: stage.kind }}
+              teacherEditedAt={sub.teacher_edited_at}
               comments={comments}
               versions={versions}
               role="self"

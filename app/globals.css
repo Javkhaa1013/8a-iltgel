@@ -29,25 +29,46 @@ body {
   color: #241f3d;
   overflow-wrap: break-word;
 }
-.article-prose p {
+.article-prose > :is(p, div) {
   margin: 0;
   text-indent: 2em;
   text-align: justify;
   text-justify: inter-word;
 }
-.article-prose p + p {
+.article-prose > :is(p, div) + :is(p, div) {
   margin-top: 0.4em;
 }
 /* Эхний догол мөр ба яриа (— ...) догол мөр авахгүй */
-.article-prose p:first-child {
+.article-prose > :is(p, div):first-child {
   text-indent: 0;
 }
-.article-prose p.dialogue {
+.article-prose > :is(p, div).dialogue {
   text-indent: 1em;
   text-align: left;
 }
+/* Word шиг гараар сонгосон хэлбэр (lib/format.ts) — анхны хэлбэрээс дээгүүр үйлчилнэ */
+.article-prose > :is(p, div).al-l {
+  text-align: left;
+}
+.article-prose > :is(p, div).al-c {
+  text-align: center;
+  text-indent: 0;
+}
+.article-prose > :is(p, div).al-r {
+  text-align: right;
+  text-indent: 0;
+}
+.article-prose > :is(p, div).al-j {
+  text-align: justify;
+}
+.article-prose > :is(p, div).ind-1 {
+  text-indent: 2em;
+}
+.article-prose > :is(p, div).ind-0 {
+  text-indent: 0;
+}
 /* Эхний үсгийг томоор (нийтлэгдсэн хуудсанд) */
-.article-prose.drop-cap > p:first-child::first-letter {
+.article-prose.drop-cap > :is(p, div):first-child::first-letter {
   float: left;
   margin: 0.05em 0.08em 0 0;
   font-family: var(--font-display);
@@ -61,7 +82,7 @@ body {
     font-size: 1.0625rem;
     line-height: 1.8;
   }
-  .article-prose p {
+  .article-prose > :is(p, div) {
     text-align: left;
   }
 }
@@ -120,5 +141,24 @@ body {
   * {
     -webkit-print-color-adjust: exact !important;
     print-color-adjust: exact !important;
+  }
+}
+
+/* Word шиг бичвэр засварлагч — харагдах байдал нь нийтлэлтэй ижил */
+.rich-editor {
+  min-height: 55vh;
+  outline: none;
+  cursor: text;
+}
+.rich-editor[data-empty="true"]::before {
+  content: attr(data-placeholder);
+  color: #94a3b8;
+  white-space: pre-wrap;
+  pointer-events: none;
+  display: block;
+}
+@media (min-width: 640px) {
+  .rich-editor {
+    min-height: 480px;
   }
 }

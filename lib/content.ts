@@ -1,4 +1,6 @@
+import { normalizeFormat } from "./format";
 import { str } from "./http";
+import { paragraphs } from "./textTools";
 import type { Stage } from "./stages";
 
 // Сурагчийн оруулсан агуулгыг шалгана. Ноорог (draft) хоосон ч байж болно, илгээхэд заавал бөглөнө.
@@ -7,7 +9,7 @@ export const SAFE_IMAGE = /^(?:https:\/\/[a-z0-9.-]+\.supabase\.co\/storage\/v1\
 export const MAX_IMAGES = 10;
 export const MAX_BODY = 30_000;
 
-type Result = { ok: true; content: { title?: string; body?: string; images?: string[] } } | { ok: false; error: string };
+type Result = { ok: true; content: { title?: string; body?: string; format?: string[]; images?: string[] } } | { ok: false; error: string };
 
 export function readContent(stage: Stage, body: Record<string, unknown>, mode: "submit" | "draft"): Result {
   if (stage.kind === "image") {
@@ -22,5 +24,7 @@ export function readContent(stage: Stage, body: Record<string, unknown>, mode: "
     if (!title) return { ok: false, error: "Гарчгаа бичнэ үү" };
     if (text.trim().length < 20) return { ok: false, error: "Текст хэт богино байна" };
   }
-  return { ok: true, content: { title, body: text } };
+  // Догол мөрийн хэлбэрийг бичвэрийн догол мөрийн тоотой тааруулна
+  const format = normalizeFormat(body.format, paragraphs(text).length);
+  return { ok: true, content: { title, body: text, format } };
 }

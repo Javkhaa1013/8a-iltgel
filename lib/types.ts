@@ -32,12 +32,16 @@ export type Submission = {
   stage_id: string;
   title: string;
   body: string;
+  /** Догол мөр бүрийн хэлбэр (эгнүүлэлт, догол мөр) — lib/format.ts */
+  format: string[];
   images: string[];
   paste_chars: number;
   late: boolean; // хугацаа дууссаны дараа нөхөж илгээсэн
   teacher_score: number | null;
   published: boolean;
   author_display: "short" | "full" | "anon"; // нийтлэл дээрх нэрийн хэлбэр
+  /** Багш найруулгыг нь засварласан бол хэзээ засварласан */
+  teacher_edited_at: string | null;
   view_count: number;
   submitted_at: string;
   updated_at: string;
@@ -51,7 +55,10 @@ export type Version = {
   version_no: number;
   title: string;
   body: string;
+  format: string[];
   images: string[];
+  /** Хэн хадгалсан: сурагч өөрөө илгээсэн эсвэл багш засварласан */
+  editor: "student" | "teacher";
   created_at: string;
 };
 
@@ -62,6 +69,7 @@ export type Draft = {
   stage_id: string;
   title: string;
   body: string;
+  format: string[];
   images: string[];
   updated_at: string;
 };

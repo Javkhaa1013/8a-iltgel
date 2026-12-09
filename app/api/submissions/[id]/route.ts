@@ -1,4 +1,5 @@
-import { findStage, getStages, getStudent, getSubmission } from "@/lib/data";
+import { readContent } from "@/lib/content";
+import { findStage, getStages, getStudent, getSubmission, teacherEditSubmission } from "@/lib/data";
 import { canTouchStudent, teacherGuard } from "@/lib/guard";
 import { fail, ok, readJson, score } from "@/lib/http";
 import { isAuthorDisplay } from "@/lib/names";
@@ -18,6 +19,15 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
   if (!stage) return fail("Үе шат олдсонгүй", 404);
 
   const body = await readJson(req);
+
+  // Багш бүтээлийн найруулга, үсгийн алдааг засна. Сурагчийн анхны хувилбар түүхэнд үлдэнэ.
+  if (body.teacher_edit === true) {
+    if (stage.kind !== "text") return fail("Зөвхөн бичвэр бүтээлийг засна");
+    const parsed = readContent(stage, body, "submit");
+    if (!parsed.ok) return fail(parsed.error);
+    return ok(await teacherEditSubmission(sub, parsed.content));
+  }
+
   const patch: Record<string, unknown> = {};
   if (body.teacher_score !== undefined) {
     const s = score(body.teacher_score, stage.max);

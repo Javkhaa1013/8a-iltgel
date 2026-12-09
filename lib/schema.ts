@@ -127,6 +127,11 @@ update public.students set class_id = (select id from public.classes order by cr
 create index if not exists students_class_idx on public.students (class_id);
 
 -- Эцэг эхийн нэвтрэх урилгын код (QR-аар уншуулна). Хоосон байж болно — багш хэрэгтэй үед үүсгэнэ.
+alter table public.submissions add column if not exists format jsonb not null default '[]'; -- догол мөр бүрийн хэлбэр
+alter table public.submissions add column if not exists teacher_edited_at timestamptz;          -- багшийн найруулгын засвар
+alter table public.drafts add column if not exists format jsonb not null default '[]';
+alter table public.submission_versions add column if not exists format jsonb not null default '[]';
+alter table public.submission_versions add column if not exists editor text not null default 'student'; -- student | teacher
 alter table public.students add column if not exists parent_code text;
 create unique index if not exists students_parent_code_idx on public.students (parent_code);
 

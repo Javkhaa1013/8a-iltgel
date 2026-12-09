@@ -62,7 +62,7 @@ export default async function ArticlePage({ params }: Props) {
         </header>
 
         {/* Бичвэр: догол мөр бүр тод харагдана */}
-        <ArticleBody body={sub.body} className="drop-cap mt-8" />
+        <ArticleBody body={sub.body} format={sub.format} className="drop-cap mt-8" />
 
         {/* Төгсгөл */}
         <div className="mt-12 border-t border-slate-200 pt-5 text-sm text-slate-500">

@@ -57,11 +57,19 @@ export async function reviewViews(submissionId: string, access: Access, viewerSt
     }));
 }
 
-export type VersionView ={ no: number; title: string; body: string; images: string[]; created_at: string };
+export type VersionView = { no: number; title: string; body: string; format: string[]; images: string[]; editor: "student" | "teacher"; created_at: string };
 
 /** Засварын түүх (багш ба зохиогч л харна) */
 export async function versionViews(submissionId: string): Promise<VersionView[]> {
-  return (await listVersions(submissionId)).map((v) => ({ no: v.version_no, title: v.title, body: v.body, images: v.images, created_at: v.created_at }));
+  return (await listVersions(submissionId)).map((v) => ({
+    no: v.version_no,
+    title: v.title,
+    body: v.body,
+    format: v.format,
+    images: v.images,
+    editor: v.editor,
+    created_at: v.created_at,
+  }));
 }
 
 export async function commentViews(submissionId: string, access: Access, viewerStudentId: string | null): Promise<CommentView[]> {

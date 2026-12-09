@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import Nav from "@/components/Nav";
 import SubmissionReview from "@/components/SubmissionReview";
+import EditWork from "@/components/teacher/EditWork";
 import ScorePanel from "@/components/teacher/ScorePanel";
 import { canAccessClass, currentTeacher } from "@/lib/auth";
 import { findStage, getDraft, getExtension, getStages, getStudent, getSubmission, listSubmissions } from "@/lib/data";
@@ -97,7 +98,7 @@ export default async function TeacherSubmissionPage({ params }: { params: Promis
           <Info label="Анх илгээсэн" value={formatUB(sub.submitted_at)} />
           <Info
             label="Сүүлд илгээсэн"
-            value={`${formatUB(sub.updated_at)} · ${Math.max(1, versions.length)} удаа`}
+            value={`${formatUB(sub.updated_at)} · ${Math.max(1, versions.filter((v) => v.editor === "student").length)} удаа`}
             warn={lateSub ? "⏰ хоцорч нөхсөн" : late ? "сунгалтаар" : undefined}
           />
           <Info label="Хугацаа" value={`${formatUB(deadline)}${now() > deadline ? " (дууссан)" : ""}`} />
@@ -146,9 +147,14 @@ export default async function TeacherSubmissionPage({ params }: { params: Promis
           <ReviewList reviews={reviews} criteria={rubricFor(stage)} max={stage.max} empty="Шалгуурын үнэлгээ хараахан ирээгүй" />
         </section>
 
+        {stage.kind === "text" && (
+          <EditWork id={sub.id} title={sub.title} body={sub.body} format={sub.format} editedAt={sub.teacher_edited_at} published={sub.published} />
+        )}
+
         <div className="mt-5">
           <SubmissionReview
             submission={{ id: sub.id, title: sub.title, body: sub.body, images: sub.images, kind: stage.kind }}
+            teacherEditedAt={sub.teacher_edited_at}
             comments={comments}
             versions={versions}
             role="teacher"

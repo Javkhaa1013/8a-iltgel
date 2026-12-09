@@ -14,6 +14,8 @@ type Props = {
   role: CommentRole; // харж буй хүний үүрэг
   canComment: boolean;
   versions?: VersionView[]; // засварын түүх (багш, зохиогч)
+  /** Багш найруулгыг нь засварласан бол хэзээ */
+  teacherEditedAt?: string | null;
 };
 
 type Resolved = CommentView & { s: number; e: number };
@@ -27,7 +29,7 @@ function resolve(c: CommentView, body: string, exact: boolean): Resolved | null 
   return i >= 0 ? { ...c, s: i, e: i + c.quote.length } : null;
 }
 
-export default function SubmissionReview({ submission, comments, role, canComment, versions = [] }: Props) {
+export default function SubmissionReview({ submission, comments, role, canComment, versions = [], teacherEditedAt = null }: Props) {
   const router = useRouter();
   const textRef = useRef<HTMLDivElement>(null);
   const formRef = useRef<HTMLDivElement>(null);
@@ -156,8 +158,10 @@ export default function SubmissionReview({ submission, comments, role, canCommen
                 className={`rounded-lg px-2.5 py-1 font-semibold ${v.no === viewNo ? "bg-violet-600 text-white" : "bg-slate-100 text-slate-600 hover:bg-violet-100"}`}
                 title={formatUB(v.created_at)}
               >
-                #{v.no}
+                {v.editor === "teacher" ? "✏️" : "#"}
+                {v.no}
                 <span className="ml-1 font-normal opacity-75">{formatUB(v.created_at).slice(5)}</span>
+                {v.editor === "teacher" && " багш"}
                 {v.no === currentNo && " (сүүлийн)"}
               </button>
             ))}
@@ -188,6 +192,9 @@ export default function SubmissionReview({ submission, comments, role, canCommen
           ) : (
             <>
               <h2 className="font-display text-xl font-bold sm:text-2xl">{viewed.title}</h2>
+              {teacherEditedAt && isCurrent && (
+                <p className="mt-1 text-sm font-semibold text-violet-700">✏️ Багш {formatUB(teacherEditedAt)}-д найруулгыг засварласан (анхны хувилбар түүхэнд хадгалагдсан)</p>
+              )}
               {commentable && (
                 <p className="no-print mt-1 text-sm text-slate-400">💡 Үг, өгүүлбэрээ сонгоод сэтгэгдэл бичнэ (утсан дээр үг дээр удаан дарж сонгоно)</p>
               )}
