@@ -11,7 +11,7 @@ export const ASSIGNMENTS: { id: AssignmentId; name: string; emoji: string }[] = 
 export const assignmentMax = (stages: Stage[], a: AssignmentId) =>
   stages.filter((s) => s.assignment === a).reduce((n, s) => n + s.max, 0);
 
-export const ATTENDANCE_MAX = 50;
+export const ATTENDANCE_MAX = 40;
 
 export type Stage = {
   id: string;
@@ -35,7 +35,7 @@ export const DEFAULT_STAGES: Stage[] = [
   // Дараалал нь багшийн сонгосон дарааллаар (огнооны дарааллаар биш).
   // id-г хэзээ ч өөрчлөхгүй — сурагчдын илгээсэн бүтээл id-гаар холбогддог.
   { id: "article-4", assignment: "article", label: "Ноорог-1", kind: "image", start: "2026-10-17", end: "2026-10-18", endTime: "20:00", max: 10 },
-  { id: "article-1", assignment: "article", label: "Ноорог-2", kind: "image", start: "2026-10-01", end: "2026-10-12", max: 0 },
+  { id: "article-1", assignment: "article", label: "Ноорог-2", kind: "image", start: "2026-10-01", end: "2026-10-12", max: 10 },
   { id: "article-2", assignment: "article", label: "Ноорог-3", kind: "text", start: "2026-10-15", end: "2026-10-16", endTime: "08:00", max: 10 },
   { id: "article-3", assignment: "article", label: "Эцсийн бүтээл", kind: "text", start: "2026-10-19", end: "2026-10-23", max: 10, final: true },
   { id: "reflection-1", assignment: "reflection", label: "Ноорог", kind: "text", start: "2026-10-19", end: "2026-10-23", max: 10 },
