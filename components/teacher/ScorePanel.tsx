@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { AUTHOR_DISPLAYS, publicName, type AuthorDisplay } from "@/lib/names";
@@ -37,25 +38,38 @@ export default function ScorePanel({ id, max, score, selfAvg, peerAvg, publishab
 
   return (
     <div className="mt-4 flex flex-wrap items-center gap-4 rounded-2xl border-2 border-amber-200 bg-amber-50 p-4">
-      <label className="flex items-center gap-2 font-bold text-amber-900">
-        👩‍🏫 Багшийн оноо
-        <input
-          type="number"
-          min={0}
-          max={max}
-          step={0.5}
-          value={value}
-          onChange={(e) => setValue(e.target.value)}
-          className="w-20 rounded-lg border border-amber-300 bg-white px-2 py-1.5 text-center text-lg"
-        />
-        / {max}
-      </label>
-      <button
-        onClick={() => patch({ teacher_score: value === "" ? null : Number(value) }, "Оноо хадгаллаа ✓")}
-        className="rounded-xl bg-amber-500 px-4 py-2 font-bold text-white hover:bg-amber-600"
-      >
-        Хадгалах
-      </button>
+      {max === 0 ? (
+        // Хуваарь дээр энэ шатыг 0 оноотой гэж тогтоосон бол оноо тавих оролдлого бүтэхгүй — шалтгааныг нь шууд хэлнэ
+        <p className="font-semibold text-amber-900">
+          👩‍🏫 Багшийн оноо — энэ шат <b>0 оноотой</b> тохируулагдсан тул оноо тавих боломжгүй.{" "}
+          <Link href="/teacher" className="font-bold underline">
+            🗓 Хуваарь
+          </Link>{" "}
+          хэсэгт оноог нь (жишээ нь 10) болгоод хадгалаарай.
+        </p>
+      ) : (
+        <>
+          <label className="flex items-center gap-2 font-bold text-amber-900">
+            👩‍🏫 Багшийн оноо
+            <input
+              type="number"
+              min={0}
+              max={max}
+              step={0.5}
+              value={value}
+              onChange={(e) => setValue(e.target.value)}
+              className="w-20 rounded-lg border border-amber-300 bg-white px-2 py-1.5 text-center text-lg"
+            />
+            / {max}
+          </label>
+          <button
+            onClick={() => patch({ teacher_score: value === "" ? null : Number(value) }, "Оноо хадгаллаа ✓")}
+            className="rounded-xl bg-amber-500 px-4 py-2 font-bold text-white hover:bg-amber-600"
+          >
+            Хадгалах
+          </button>
+        </>
+      )}
       <span className="flex flex-wrap items-center gap-2 text-sm text-amber-900">
         🙋 Өөрийн: <b>{selfAvg ?? "—"}</b> · 👥 Хөндлөнгийн дундаж: <b>{peerAvg ?? "—"}</b>
         {suggested !== null && (
