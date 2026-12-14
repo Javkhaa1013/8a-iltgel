@@ -112,6 +112,19 @@ export type ParentNote = {
   created_at: string;
 };
 
+/**
+ * Илгээгээгүй ажилд багш гараар тавьсан оноо.
+ * Сурагч бүтээлээ илгээсэн бол оноо нь submissions.teacher_score дээр байна — энд биш.
+ */
+export type StageScore = {
+  id: string;
+  student_id: string;
+  stage_id: string;
+  score: number;
+  created_at: string;
+  updated_at: string;
+};
+
 export type Extension = {
   id: string;
   student_id: string;

@@ -145,6 +145,18 @@ create table if not exists public.parent_notes (
 );
 create index if not exists parent_notes_student_idx on public.parent_notes (student_id);
 
+-- Илгээгээгүй ажилд багш гараар тавьсан оноо (бүтээл байхгүй тул submissions-д биш, энд хадгална)
+create table if not exists public.stage_scores (
+  id uuid primary key default gen_random_uuid(),
+  student_id uuid not null references public.students(id) on delete cascade,
+  stage_id text not null,
+  score numeric,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  unique (student_id, stage_id)
+);
+create index if not exists stage_scores_student_idx on public.stage_scores (student_id);
+
 create index if not exists reviews_submission_idx on public.reviews (submission_id);
 create index if not exists versions_submission_idx on public.submission_versions (submission_id);
 create index if not exists submissions_student_idx on public.submissions (student_id);
@@ -162,6 +174,7 @@ alter table public.submission_versions enable row level security;
 alter table public.reviews enable row level security;
 alter table public.rate_limits enable row level security;
 alter table public.parent_notes enable row level security;
+alter table public.stage_scores enable row level security;
 notify pgrst, 'reload schema';
 `;
 

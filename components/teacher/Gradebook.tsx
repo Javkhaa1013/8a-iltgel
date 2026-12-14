@@ -6,7 +6,7 @@ import { useState } from "react";
 import { ASSIGNMENTS, ATTENDANCE_MAX, rangeLabel, windowState } from "@/lib/stages";
 import type { TeacherData } from "./TeacherHome";
 
-export default function Gradebook({ now, stages, students, submissions, extensions, drafts }: TeacherData) {
+export default function Gradebook({ now, stages, students, submissions, extensions, drafts, stageScores }: TeacherData) {
   const router = useRouter();
   const [error, setError] = useState("");
   const at = new Date(now);
@@ -17,6 +17,18 @@ export default function Gradebook({ now, stages, students, submissions, extensio
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ [field]: value === "" ? null : Number(value) }),
+    });
+    if (!res.ok) setError((await res.json().catch(() => ({}))).error || "Хадгалж чадсангүй");
+    else router.refresh();
+  }
+
+  // Илгээгээгүй ажилд оноо (ихэвчлэн 0) тавих — бүтээл байхгүй тул тусдаа хадгална
+  async function saveMissing(studentId: string, stageId: string, value: string) {
+    setError("");
+    const res = await fetch("/api/scores", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ student_id: studentId, stage_id: stageId, score: value === "" ? null : Number(value) }),
     });
     if (!res.ok) setError((await res.json().catch(() => ({}))).error || "Хадгалж чадсангүй");
     else router.refresh();
@@ -43,7 +55,7 @@ export default function Gradebook({ now, stages, students, submissions, extensio
       <div className="mb-3 flex flex-wrap items-center gap-3 text-sm text-slate-500">
         <span>
           ✅ илгээсэн · ⏰ хоцорч нөхсөн · ⏳ нээлттэй, илгээгээгүй · ❌ хугацаа дууссан, илгээгээгүй · 📝 илгээгээгүй ноорог байна · ➕ сунгалттай ·
-          🔓 нөхөлт нээлттэй · нүдэн дээр дарж үнэлнэ
+          🔓 нөхөлт нээлттэй · нүдэн дээр дарж үнэлнэ · илгээгээгүй ажилд жижиг нүдэнд оноо (0) бичнэ
         </span>
         <button onClick={exportCsv} className="ml-auto rounded-xl bg-white px-3 py-2 font-semibold text-slate-700 shadow-sm hover:bg-slate-50">
           ⬇️ Excel (CSV)
@@ -66,6 +78,7 @@ export default function Gradebook({ now, stages, students, submissions, extensio
                   <span className="font-normal">
                     {rangeLabel(st)} · /{st.max} · {counts[i]}/{students.length}
                   </span>
+                  {st.max === 0 && <span className="mt-0.5 block font-semibold text-rose-600">⚠️ 0 оноотой — Хуваарь хэсэгт тогтооно уу</span>}
                 </th>
               ))}
               <th className="p-3 text-center">Нэмэлт</th>
@@ -106,6 +119,8 @@ export default function Gradebook({ now, stages, students, submissions, extensio
                       {sub && <b className={sub.teacher_score === null ? "text-slate-300" : ""}>{sub.teacher_score ?? "—"}</b>}
                     </span>
                   );
+                  // Илгээгээгүй бол багш энд шууд оноо (ихэвчлэн 0) тавина
+                  const missing = stageScores.find((m) => m.student_id === s.id && m.stage_id === st.id);
                   return (
                     <td key={st.id} className="whitespace-nowrap p-2 text-center">
                       {sub ? (
@@ -114,6 +129,19 @@ export default function Gradebook({ now, stages, students, submissions, extensio
                         </Link>
                       ) : (
                         cell
+                      )}
+                      {!sub && st.max > 0 && (
+                        <input
+                          type="number"
+                          min={0}
+                          max={st.max}
+                          step={0.5}
+                          placeholder="—"
+                          title={`Илгээгээгүй ажилд оноо тавих (0-${st.max})`}
+                          defaultValue={missing?.score ?? ""}
+                          onBlur={(e) => e.target.value !== String(missing?.score ?? "") && saveMissing(s.id, st.id, e.target.value)}
+                          className="ml-1 w-12 rounded-lg border border-slate-200 px-1 py-0.5 text-center text-xs"
+                        />
                       )}
                       {unsentDraft && (
                         <Link href={`/teacher/draft/${unsentDraft.id}`} title="Илгээгээгүй ноорог" className="ml-0.5 rounded px-1 hover:bg-amber-100">

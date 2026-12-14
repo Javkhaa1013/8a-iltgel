@@ -4,7 +4,7 @@ import TeacherLogin from "@/components/TeacherLogin";
 import { currentTeacher } from "@/lib/auth";
 import { activeClassId } from "@/lib/auth";
 import { listTeachers } from "@/lib/data";
-import { getClass, getStages, listClasses, listDrafts, listExtensions, listReviews, listStudents, listSubmissions, peerTargets, studentTotals } from "@/lib/data";
+import { getClass, getStages, listClasses, listDrafts, listExtensions, listReviews, listStageScores, listStudents, listSubmissions, peerTargets, studentTotals } from "@/lib/data";
 import { isLate, now, peerReviewEnd, stageEnd } from "@/lib/stages";
 import { overlap, wordCount } from "@/lib/textTools";
 
@@ -17,7 +17,7 @@ export default async function TeacherPage() {
   if (!session) return <TeacherLogin />;
   const classId = await activeClassId(session);
 
-  const [stages, students, allSubs, allExtensions, allDrafts, reviews, classes, cls] = await Promise.all([
+  const [stages, students, allSubs, allExtensions, allDrafts, reviews, classes, cls, allManual] = await Promise.all([
     getStages(classId),
     listStudents(classId),
     listSubmissions(),
@@ -26,6 +26,7 @@ export default async function TeacherPage() {
     listReviews(),
     listClasses(),
     getClass(classId),
+    listStageScores(),
   ]);
   const teachers = session.isAdmin ? await listTeachers() : [];
   // Зөвхөн энэ ангийн сурагчдын мэдээлэл
@@ -33,6 +34,7 @@ export default async function TeacherPage() {
   const subs = allSubs.filter((s) => mine.has(s.student_id));
   const extensions = allExtensions.filter((e) => mine.has(e.student_id));
   const drafts = allDrafts.filter((d) => mine.has(d.student_id));
+  const manual = allManual.filter((m) => mine.has(m.student_id)); // илгээгээгүй ажилд тавьсан оноо
   const at = now();
 
   // Хөндлөнгийн үнэлгээний хяналт: хугацаа нь дууссан үе шат бүрд хэн хэнийг үнэлэх, үнэлсэн эсэх
@@ -79,7 +81,8 @@ export default async function TeacherPage() {
         now={at.toISOString()}
         peer={peer}
         stages={stages}
-        students={students.map((s) => ({ ...s, totals: studentTotals(s, stages, subs) }))}
+        students={students.map((s) => ({ ...s, totals: studentTotals(s, stages, subs, manual) }))}
+        stageScores={manual.map((m) => ({ student_id: m.student_id, stage_id: m.stage_id, score: m.score }))}
         submissions={subs.map((s) => ({
           id: s.id,
           student_id: s.student_id,

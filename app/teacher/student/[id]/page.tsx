@@ -8,7 +8,7 @@ import AcceptDraftButton from "@/components/teacher/AcceptDraftButton";
 import ExtensionControl from "@/components/teacher/ExtensionControl";
 import ParentAccess from "@/components/teacher/ParentAccess";
 import { canAccessClass, currentTeacher, reportToken } from "@/lib/auth";
-import { getStages, getStudent, listDrafts, listExtensions, listSubmissions, studentTotals } from "@/lib/data";
+import { getStages, getStudent, listDrafts, listExtensions, listStageScores, listSubmissions, studentTotals } from "@/lib/data";
 import { ensureParentCode, listParentNotes } from "@/lib/parent";
 import { siteOrigin } from "@/lib/site";
 import { UUID_RE } from "@/lib/repo";
@@ -23,9 +23,10 @@ export default async function TeacherStudentPage({ params }: { params: Promise<{
   if (!UUID_RE.test(id)) notFound();
   const student = await getStudent(id);
   if (!student || !canAccessClass(session, student.class_id)) notFound();
-  const [stages, subs, exts, drafts, parentCode, parentNotes, origin] = await Promise.all([
+  const [stages, subs, manual, exts, drafts, parentCode, parentNotes, origin] = await Promise.all([
     getStages(student.class_id),
     listSubmissions({ student_id: id }),
+    listStageScores({ student_id: id }),
     listExtensions({ student_id: id }),
     listDrafts({ student_id: id }),
     ensureParentCode(student),
@@ -33,7 +34,7 @@ export default async function TeacherStudentPage({ params }: { params: Promise<{
     siteOrigin(await headers()),
   ]);
   const invitePath = `/parent?k=${parentCode}`;
-  const totals = studentTotals(student, stages, subs);
+  const totals = studentTotals(student, stages, subs, manual);
   const at = now();
 
   return (
@@ -102,7 +103,13 @@ export default async function TeacherStudentPage({ params }: { params: Promise<{
                             ✅ {formatUB(sub.updated_at)} · {sub.teacher_score ?? "—"}/{st.max} оноо →
                           </Link>
                         ) : (
-                          <span className="text-slate-400">Илгээгээгүй</span>
+                          <span className="text-slate-400">
+                            Илгээгээгүй
+                            {(() => {
+                              const m = manual.find((x) => x.stage_id === st.id);
+                              return m ? <b className="ml-1 text-slate-700">· {m.score}/{st.max} оноо (багш тавьсан)</b> : null;
+                            })()}
+                          </span>
                         )}
                         {draft && (
                           <div className="mt-1 flex flex-wrap items-center gap-2">

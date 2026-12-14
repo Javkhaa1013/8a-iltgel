@@ -11,7 +11,7 @@ import {
   windowState,
   type Stage,
 } from "./stages";
-import type { Class, Comment, Draft, Extension, Review, Student, Submission, Teacher, Version } from "./types";
+import type { Class, Comment, Draft, Extension, Review, StageScore, Student, Submission, Teacher, Version } from "./types";
 
 // ---- Анги ----
 
@@ -220,6 +220,8 @@ export async function saveSubmission(studentId: string, stageId: string, content
     created_at: at,
   });
   await repo().remove("drafts", { student_id: studentId, stage_id: stageId });
+  // Илгээгээгүй гэж үзэж тавьсан оноо байсан бол хүчингүй — одоо бүтээл дээрээ онооложно
+  await repo().remove("stage_scores", { student_id: studentId, stage_id: stageId });
   return { submission: sub, created: !existing };
 }
 
@@ -317,10 +319,27 @@ export function isPublic(sub: Submission, stage: Stage | undefined, at = now()) 
 
 // ---- Оноо ----
 
-export function studentTotals(student: Student, stages: Stage[], subs: Submission[]) {
-  const stageScores = stages.map((st) => subs.find((s) => s.student_id === student.id && s.stage_id === st.id)?.teacher_score ?? null);
-  const works = stageScores.reduce<number>((a, b) => a + (b ?? 0), 0);
-  const attendance = student.attendance_score == null ? null : Number(student.attendance_score);
-  const bonus = student.bonus_score == null ? 0 : Number(student.bonus_score);
-  return { stageScores, works, attendance, bonus, total: works + (attendance ?? 0) + bonus };
+/** Илгээгээгүй ажлын гар оноо (бүтээлтэй бол тэр нь давамгайлна) */
+export async function listStageScores(where: Partial<StageScore> = {}): Promise<StageScore[]> {
+  const rows = await repo().select<StageScore>("stage_scores", where);
+  return rows.map((r) => ({ ...r, score: Number(r.score) }));
 }
+
+/** Багш илгээгээгүй ажилд оноо тавих / авах (null бол устгана) */
+export async function setStageScore(studentId: string, stageId: string, score: number | null) {
+  const where = { student_id: studentId, stage_id: stageId };
+  if (score === null) {
+    await repo().remove("stage_scores", where);
+    return null;
+  }
+  const at = now().toISOString();
+  const [existing] = await repo().select<StageScore>("stage_scores", where);
+  if (existing) {
+    const [updated] = await repo().update<StageScore>("stage_scores", where, { score, updated_at: at });
+    return { ...updated, score: Number(updated.score) };
+  }
+  const row = await repo().insert<StageScore>("stage_scores", { ...where, score, created_at: at, updated_at: at });
+  return { ...row, score: Number(row.score) };
+}
+
+export { studentTotals } from "./score";

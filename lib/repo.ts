@@ -13,6 +13,7 @@ export type Table =
   | "students"
   | "submissions"
   | "submission_versions"
+  | "stage_scores"
   | "drafts"
   | "comments"
   | "reviews"

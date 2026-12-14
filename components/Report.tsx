@@ -11,6 +11,7 @@ import {
   listComments,
   listExtensions,
   listReviews,
+  listStageScores,
   listStudents,
   listSubmissions,
   listVersions,
@@ -45,12 +46,15 @@ export default async function Report({
   const student = await getStudent(id);
   if (!student) notFound();
 
-  const [stages, subs, exts, parentNotes] = await Promise.all([
+  const [stages, subs, exts, parentNotes, manual] = await Promise.all([
     getStages(student.class_id),
     listSubmissions({ student_id: id }),
     listExtensions({ student_id: id }),
     listParentNotes(id),
+    listStageScores({ student_id: id }),
   ]);
+  /** Илгээгээгүй ажилд багшийн тавьсан оноо */
+  const manualOf = (stageId: string) => manual.find((m) => m.stage_id === stageId)?.score ?? null;
   const comments = new Map<string, Comment[]>();
   const versions = new Map<string, Version[]>();
   const [allReviews, allStudents, allSubs] = await Promise.all([listReviews(), listStudents(), listSubmissions()]);
@@ -82,7 +86,7 @@ export default async function Report({
     const done = targets.filter((t) => allReviews.some((r) => r.role === "peer" && r.reviewer_student_id === id && r.submission_id === t.id)).length;
     return { done, total: targets.length, closed: now() > stageEnd(st) };
   };
-  const totals = studentTotals(student, stages, subs);
+  const totals = studentTotals(student, stages, subs, manual);
   const maxTotal = ATTENDANCE_MAX + stages.reduce((n, s) => n + s.max, 0);
 
   return (
@@ -160,7 +164,7 @@ export default async function Report({
                           )}
                         </td>
                         <td className="border border-slate-200 p-2 text-center font-bold">
-                          {sub?.teacher_score ?? "—"} / {st.max}
+                          {sub?.teacher_score ?? manualOf(st.id) ?? "—"} / {st.max}
                         </td>
                       </tr>
                     );
@@ -242,7 +246,14 @@ export default async function Report({
                         {st.final && isPublic(sub, st) && <div className="font-semibold text-emerald-700">🌐 Сайтад нийтлэгдсэн · {sub.view_count} уншсан</div>}
                       </>
                     ) : (
-                      <div className="text-rose-600">Илгээгээгүй</div>
+                      <>
+                        <div className="text-rose-600">Илгээгээгүй</div>
+                        {manualOf(st.id) !== null && (
+                          <div className="font-bold text-slate-700">
+                            Багшийн оноо: {manualOf(st.id)} / {st.max}
+                          </div>
+                        )}
+                      </>
                     )}
                   </div>
                 );

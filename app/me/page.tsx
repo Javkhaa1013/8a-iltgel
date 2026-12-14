@@ -4,7 +4,7 @@ import Nav from "@/components/Nav";
 import ParentNotes from "@/components/ParentNotes";
 import StudentGuide from "@/components/StudentGuide";
 import { currentStudent } from "@/lib/auth";
-import { getStages, listComments, listExtensions, listReviews, listStudents, listSubmissions, peerReviewOpen, peerTargets } from "@/lib/data";
+import { getStages, listComments, listExtensions, listReviews, listStageScores, listStudents, listSubmissions, peerReviewOpen, peerTargets } from "@/lib/data";
 import { listParentNotes } from "@/lib/parent";
 import { ASSIGNMENTS, assignmentMax, catchupOpen, countsLate, formatUB, isLate, now, peerReviewEnd, rangeLabel, stageEnd, stageStart, timeLeft, windowState } from "@/lib/stages";
 
@@ -15,9 +15,10 @@ export default async function MePage() {
   const me = await currentStudent();
   if (!me) redirect("/login");
 
-  const [stages, mySubs, exts, students, allSubs, parentNotes] = await Promise.all([
+  const [stages, mySubs, manual, exts, students, allSubs, parentNotes] = await Promise.all([
     getStages(me.class_id),
     listSubmissions({ student_id: me.id }),
+    listStageScores({ student_id: me.id }),
     listExtensions({ student_id: me.id }),
     listStudents(),
     listSubmissions(),
@@ -148,9 +149,20 @@ export default async function MePage() {
                             )}
                           </>
                         ) : (
-                          <div className={catchup ? "font-semibold text-amber-700" : "text-slate-400"}>
-                            {catchup ? "⏰ Илгээгээгүй — нөхөж оруулж болно" : state === "closed" ? "❌ Илгээгээгүй" : "Илгээгээгүй"}
-                          </div>
+                          <>
+                            <div className={catchup ? "font-semibold text-amber-700" : "text-slate-400"}>
+                              {catchup ? "⏰ Илгээгээгүй — нөхөж оруулж болно" : state === "closed" ? "❌ Илгээгээгүй" : "Илгээгээгүй"}
+                            </div>
+                            {/* Багш илгээгээгүй ажилд оноо тавьсан бол харуулна */}
+                            {(() => {
+                              const m = manual.find((x) => x.stage_id === st.id);
+                              return m ? (
+                                <div className="font-bold text-slate-800">
+                                  Оноо: {m.score} / {st.max}
+                                </div>
+                              ) : null;
+                            })()}
+                          </>
                         )}
                       </div>
                       {state !== "upcoming" && (

@@ -55,6 +55,8 @@ export type TeacherData = {
   submissions: SubSummary[];
   extensions: Extension[];
   drafts: { id: string; student_id: string; stage_id: string; updated_at: string }[];
+  /** Илгээгээгүй ажилд багшийн гараар тавьсан оноо */
+  stageScores: { student_id: string; stage_id: string; score: number }[];
   peer: PeerStage[];
   flags: { a: string; b: string; percent: number }[];
   classes: Class[];
